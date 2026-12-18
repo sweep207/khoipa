@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   scan:
@@ -36,7 +36,7 @@ jobs:
           TG_SESSION: ${{ secrets.TG_SESSION }}
           ADMIN_API_URL: ${{ vars.ADMIN_API_URL }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           GITHUB_OWNER: sweep207
           GITHUB_REPO: khoipa
           GITHUB_RELEASE_TAG: telegram-imports
