@@ -4,7 +4,7 @@ import { TelegramClient } from 'telegram';
 import { StringSession } from 'telegram/sessions/index.js';
 
 const env = process.env;
-const json = (res, status, data) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); };
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,OPTIONS', 'access-control-allow-headers': 'authorization,content-type' };\nconst json = (res, status, data) => { res.writeHead(status, { ...cors, 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); };
 const supported = /\.(ipa|deb|zip|tipa|mobileconfig|dylib)$/i;
 const maxBytes = (Number(env.MAX_FILE_MB) || 1024) * 1024 * 1024;
 let running = false;
@@ -110,7 +110,7 @@ async function scan(channel) {
 }
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, running, lastRun });
+  if (req.method === 'OPTIONS') { res.writeHead(204, cors); return res.end(); }\n  if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true, running, lastRun });
   if (req.method === 'POST' && url.pathname === '/scan') {
     if (!env.IMPORTER_API_KEY || req.headers.authorization !== 'Bearer ' + env.IMPORTER_API_KEY) return json(res, 401, { error: 'Unauthorized' });
     let body = '';
