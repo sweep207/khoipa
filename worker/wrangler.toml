@@ -1,0 +1,16 @@
+name = "sweep-uplocket-api"
+main = "src/index.js"
+compatibility_date = "2026-12-18"
+
+[triggers]
+crons = ["17 */6 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sweep-uplocket"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[vars]
+GITHUB_OWNER = "sweep207"
+GITHUB_REPO = "khoipa"
+MAX_UPLOAD_MB = "90"
