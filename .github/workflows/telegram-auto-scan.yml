@@ -23,8 +23,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: npm
-          cache-dependency-path: telegram-importer/package.json
       - name: Install
         working-directory: telegram-importer
         run: npm install --omit=dev
