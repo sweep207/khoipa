@@ -1,0 +1,46 @@
+name: Telegram auto scanner
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: telegram-auto-scan
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: telegram-importer/package.json
+      - name: Install
+        working-directory: telegram-importer
+        run: npm install --omit=dev
+      - name: Scan Telegram sources
+        working-directory: telegram-importer
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_SESSION: ${{ secrets.TG_SESSION }}
+          ADMIN_API_URL: ${{ vars.ADMIN_API_URL }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_OWNER: sweep207
+          GITHUB_REPO: khoipa
+          GITHUB_RELEASE_TAG: telegram-imports
+          TELEGRAM_CHANNELS: ${{ vars.TELEGRAM_CHANNELS }}
+          MAX_FILE_MB: "500"
+          MESSAGE_WINDOW: "150"
+        run: node action-scan.js
