@@ -64,6 +64,8 @@ async function scan(channel) {
     const entity = await client.getEntity(channel);
     const release = await getRelease();
     const token = await adminToken();
+    const existingApps = await api('/api/admin/apps', { headers: { authorization: 'Bearer ' + token } });
+    const knownIds = new Set((existingApps.apps || []).map(a => a.id));
     for await (const message of client.iterMessages(entity, { limit: 0 })) {
       lastRun.scanned++;
       const media = message.media;
@@ -77,11 +79,11 @@ async function scan(channel) {
       if (size > maxBytes) { lastRun.skipped++; lastRun.errors.push(filename + ': vượt MAX_FILE_MB'); continue; }
       const appId = 'tg-' + String(entity.id) + '-' + message.id;
       try {
-        const existing = await api('/api/admin/apps', { headers: { authorization: 'Bearer ' + token } });
-        if ((existing.apps || []).some(a => a.id === appId)) { lastRun.skipped++; continue; }
+        if (knownIds.has(appId)) { lastRun.skipped++; continue; }
         const bytes = await client.downloadMedia(media);
         if (!bytes || !bytes.length) throw new Error('Không tải được nội dung file');
-        const url = await uploadAsset(release, filename, bytes);
+        const assetName = safeName('tg-' + String(entity.id) + '-' + message.id + '-' + filename);
+        const url = await uploadAsset(release, assetName, bytes);
         const caption = String(message.message || '').trim();
         const title = filename.replace(/\.[^.]+$/, '');
         await api('/api/admin/apps', {
@@ -90,6 +92,7 @@ async function scan(channel) {
           body: JSON.stringify({ id: appId, name: title, category: 'IPA Apps', version: '', description: caption.slice(0, 4000), url, filename, size_bytes: bytes.length, source_name: 'Telegram · ' + (entity.title || channel), published: true })
         });
         lastRun.imported++;
+        knownIds.add(appId);
       } catch (err) {
         lastRun.errors.push(filename + ': ' + err.message);
       }
@@ -116,8 +119,8 @@ const server = http.createServer(async (req, res) => {
     try { data = JSON.parse(body || '{}'); } catch { return json(res, 400, { error: 'JSON không hợp lệ' }); }
     if (!data.channel || !String(data.channel).trim()) return json(res, 400, { error: 'Thiếu username hoặc link kênh Telegram công khai' });
     if (running) return json(res, 409, { error: 'Đang quét, vui lòng chờ' });
-    const result = await scan(String(data.channel).trim());
-    return json(res, result.status === 'error' ? 500 : 200, result);
+    scan(String(data.channel).trim()).catch(err => { lastRun.status = 'error'; lastRun.errors.push(err.message); lastRun.finishedAt = new Date().toISOString(); running = false; });
+    return json(res, 202, { accepted: true, message: 'Đã bắt đầu quét lịch sử. Theo dõi tiến độ tại GET /health.' });
   }
   return json(res, 404, { error: 'Not found' });
 });
